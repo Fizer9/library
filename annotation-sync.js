@@ -8,7 +8,7 @@ function createAnnotationSync({githubRequest, requireSuccess, verifyPrivateRepos
   let cache;
 
   function formatError(path) {
-    return new Error(`Файл заметок в GitHub повреждён или имеет неподдерживаемый формат: ${path}.`);
+    return new Error(translate('Файл заметок в GitHub повреждён или имеет неподдерживаемый формат: {path}.', {path}));
   }
 
   function chapterPath(place) {
@@ -106,7 +106,7 @@ function createAnnotationSync({githubRequest, requireSuccess, verifyPrivateRepos
 
   async function treeEntries(get, sha, recursive = false) {
     const {tree, truncated} = await get(`/git/trees/${sha}${recursive ? '?recursive=1' : ''}`);
-    if (truncated || !Array.isArray(tree)) throw new Error('GitHub вернул неполный список файлов заметок.');
+    if (truncated || !Array.isArray(tree)) throw new Error(translate('GitHub вернул неполный список файлов заметок.'));
     return tree;
   }
 
@@ -248,7 +248,7 @@ function createAnnotationSync({githubRequest, requireSuccess, verifyPrivateRepos
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt) repository = await verifyPrivateRepository(config, signal);
       const branch = repository.default_branch;
-      if (!branch) throw new Error('GitHub не сообщил основную ветку репозитория.');
+      if (!branch) throw new Error(translate('GitHub не сообщил основную ветку репозитория.'));
       const ref = 'heads/' + branch.split('/').map(encodeURIComponent).join('/');
       const key = `${config.repo}:${repository.id}:${branch}`;
       if (cache?.key !== key) cache = {key, files: new Map()};
@@ -267,6 +267,6 @@ function createAnnotationSync({githubRequest, requireSuccess, verifyPrivateRepos
       const changed = await collectChanges(get, snapshot, state, signal);
       if (!changed.size || await publish(request, get, ref, snapshot, changed)) return;
     }
-    throw new Error('Другое устройство обновляет записи. Читалка попробует синхронизировать их снова.');
+    throw new Error(translate('Другое устройство обновляет записи. Читалка попробует синхронизировать их снова.'));
   };
 }

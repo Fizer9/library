@@ -63,7 +63,7 @@ function parseContentsRoute(hash) {
 
 function titleFor(place) {
   const book = editions[place.edition].books.find(item => item.id === place.book);
-  return `${book.name} ${place.chapter}`;
+  return `${bookLabel(book)} ${place.chapter}`;
 }
 
 function open(place) {
@@ -102,13 +102,13 @@ function renderLibrary() {
     const available = isAvailable(id);
     const cover = link('', `#contents/${id}`, 'edition-cover');
     const title = document.createElement('h3');
-    title.textContent = edition.name;
+    title.textContent = translate(edition.name);
     cover.append(title);
-    if (edition.subtitle) cover.append(displayText(`${edition.subtitle} · ${edition.books.length} книг`, 'edition-meta'));
-    else if (!available) cover.append(displayText('Требуется EPUB', 'edition-meta'));
+    if (edition.subtitle) cover.append(displayText(`${translate(edition.subtitle)} · ${edition.books.length} ${translate('книг')}`, 'edition-meta'));
+    else if (!available) cover.append(displayText(translate('Требуется EPUB'), 'edition-meta'));
     const action = document.createElement('span');
     action.className = 'edition-action';
-    action.textContent = available ? 'Читать' : 'Оглавление';
+    action.textContent = available ? translate('Читать') : translate('Оглавление');
     const arrow = document.createElement('span');
     arrow.setAttribute('aria-hidden', 'true');
     arrow.textContent = '→';
@@ -131,7 +131,7 @@ function tocList(items, className) {
 }
 
 function contentsBookName(book) {
-  return {dc: 'Разделы', od: 'Официальные заявления', fac: 'Факсимиле'}[book.id] ?? book.name;
+  return {dc: translate('Разделы'), od: translate('Официальные заявления'), fac: translate('Факсимиле')}[book.id] ?? bookLabel(book);
 }
 
 function chapterGrid(edition, book) {
@@ -158,7 +158,7 @@ function bookLists(edition, headingTag) {
     const section = document.createElement('section');
     section.className = 'book-group';
     const title = document.createElement(headingTag);
-    title.textContent = group;
+    title.textContent = translate(group);
     section.append(title, bookGrid(edition, books.filter(book => book.group === group)));
     return section;
   });
@@ -168,7 +168,7 @@ function buildToc() {
   const collections = Object.entries(editions).map(([id, edition]) => {
     const collection = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = edition.name;
+    summary.textContent = translate(edition.name);
     collection.append(summary, ...bookLists(id, 'h3'));
     tocEditions.set(id, collection);
     return collection;
@@ -177,12 +177,12 @@ function buildToc() {
 }
 
 function booksBackLink(edition) {
-  return link('К списку книг', `#contents/${edition}`, 'books-back');
+  return link(translate('К списку книг'), `#contents/${edition}`, 'books-back');
 }
 
 function renderContents({edition, book}) {
   const heading = $('contents-title');
-  heading.textContent = book ? contentsBookName(book) : editions[edition].name;
+  heading.textContent = book ? contentsBookName(book) : translate(editions[edition].name);
   const navigation = $('edition-contents');
   navigation.replaceChildren(...(book ? [booksBackLink(edition), chapterGrid(edition, book)] : bookLists(edition, 'h2')));
   window.scrollTo(0, 0);
@@ -310,6 +310,7 @@ function enableChapterSwipe() {
 function displayText(text, className) {
   const paragraph = document.createElement('p');
   paragraph.className = className;
+  if (['study-preview-verse', 'section-paragraph', ''].includes(className)) paragraph.lang = 'ru';
   paragraph.textContent = text;
   return paragraph;
 }
@@ -345,7 +346,7 @@ function bibleChapter(place) {
       const label = `${titleFor(target)}:${verse}${end ? `–${end}` : ''}`;
       return [...(index ? [' · '] : []), {text: label, place: target}];
     });
-    const note = {text: 'Ссылки', title: `Параллельные места · ${titleFor(place)}:${number}`, paragraphs: [parts]};
+    const note = {text: translate('Ссылки'), title: `${translate('Параллельные места')} · ${titleFor(place)}:${number}`, paragraphs: [parts]};
     return [number, text, [text, ' ', note]];
   });
   return {verses};
@@ -433,9 +434,9 @@ async function loadStudyPreview(container, place, edition) {
       return line;
     });
     if (!lines.length && data.paragraphs?.length) lines.push(displayText(data.paragraphs[0], 'study-preview-verse'));
-    container.replaceChildren(...(lines.length ? lines : [displayText('Отрывок можно открыть в полной главе.', 'study-preview-status')]));
+    container.replaceChildren(...(lines.length ? lines : [displayText(translate('Отрывок можно открыть в полной главе.'), 'study-preview-status')]));
   } catch {
-    container.replaceChildren(displayText('Не удалось загрузить отрывок.', 'study-preview-status'));
+    container.replaceChildren(displayText(translate('Не удалось загрузить отрывок.'), 'study-preview-status'));
   } finally {
     container.setAttribute('aria-busy', 'false');
   }
@@ -450,7 +451,7 @@ function createStudyPreview(place, origin) {
   const body = document.createElement('div');
   const edition = localEditions.get(place.edition);
   const available = place.edition === 'bible' || edition;
-  const fullChapter = available ? link('Открыть главу', route(place), 'button') : link('Открыть главу на сайте Церкви', sourceFor(place), 'button');
+  const fullChapter = available ? link(translate('Открыть главу'), route(place), 'button') : link(translate('Открыть главу на сайте Церкви'), sourceFor(place), 'button');
   if (available) {
     fullChapter.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -461,10 +462,10 @@ function createStudyPreview(place, origin) {
       }
     });
     body.setAttribute('aria-busy', 'true');
-    body.append(displayText('Открываю отрывок…', 'study-preview-status'));
+    body.append(displayText(translate('Открываю отрывок…'), 'study-preview-status'));
     void loadStudyPreview(body, place, edition);
   } else {
-    body.append(displayText('Для предпросмотра добавь эту книгу на устройство.', 'study-preview-status'));
+    body.append(displayText(translate('Для предпросмотра добавь эту книгу на устройство.'), 'study-preview-status'));
   }
   card.append(title, body, fullChapter);
   return card;
@@ -477,7 +478,7 @@ function openStudyNote(button, note, place, verse) {
   activeStudyButton?.setAttribute('aria-expanded', 'false');
   activeStudyButton = button;
   button.setAttribute('aria-expanded', 'true');
-  $('study-note-title').textContent = note.title ?? `Сноска ${verse}${note.marker} · ${note.text}`;
+  $('study-note-title').textContent = note.title ?? `${translate('Сноска')} ${verse}${note.marker} · ${note.text}`;
   const origin = {...place, verse, end: undefined};
   const previews = new Map();
   const paragraphs = note.paragraphs.map(parts => {
@@ -516,7 +517,7 @@ function appendStudyNotes(body, parts, place, verse) {
     button.className = part.title ? 'study-note-word study-note-verse' : 'study-note-word';
     button.setAttribute('aria-controls', studyNote.id);
     button.setAttribute('aria-expanded', 'false');
-    button.setAttribute('aria-label', part.title ?? `Сноска ${verse}${part.marker}: ${part.text}`);
+    button.setAttribute('aria-label', part.title ?? `${translate('Сноска')} ${verse}${part.marker}: ${part.text}`);
     button.append(part.text);
     if (part.marker) {
       const marker = document.createElement('sup');
@@ -545,11 +546,12 @@ function showChapter(place, data, version) {
     row.dataset.verse = String(start);
     const body = document.createElement('span');
     body.className = 'verse-text';
+    body.lang = 'ru';
     body.dataset.annotation = route({...place, verse: start, end: end > start ? end : undefined});
     if (parts) appendStudyNotes(body, parts, place, start);
     else body.textContent = text;
     const numberLink = link(number, route({...place, verse: start, end: undefined}), 'verse-number');
-    numberLink.setAttribute('aria-label', `Стих ${number}`);
+    numberLink.setAttribute('aria-label', `${translate('Стих')} ${number}`);
     row.append(numberLink, body);
     if (end >= place.verse && start <= (place.end ?? place.verse) && (place.verse !== 1 || place.end)) {
       row.setAttribute('aria-current', 'true');
@@ -563,7 +565,7 @@ function showChapter(place, data, version) {
   renderSource(place, data.rights);
   if (!firstMarked && place.verse > 1) {
     const error = $('jump-error');
-    error.textContent = `В ${titleFor(place)} не найден стих ${place.verse}. Открыта глава.`;
+    error.textContent = translate('В {chapter} не найден стих {verse}. Открыта глава.', {chapter: titleFor(place), verse: place.verse});
     error.hidden = false;
   }
   savePreference('last', route(firstMarked ? place : {...place, verse: 1, end: undefined}));
@@ -579,12 +581,12 @@ function renderSource(place, rights) {
   const source = $('source-info');
   source.replaceChildren();
   if (rights) source.append(displayText(rights, ''));
-  source.append(link(place.edition === 'bible' ? 'Синодальный перевод · eBible.org' : 'Открыть на сайте Церкви', sourceFor(place)));
+  source.append(link(place.edition === 'bible' ? translate('Синодальный перевод · eBible.org') : translate('Открыть на сайте Церкви'), sourceFor(place)));
   if (place.edition === 'bible') {
     const credit = document.createElement('p');
-    credit.append('Параллельные места: ', link('OpenBible.info', 'https://www.openbible.info/labs/cross-references/'), ' · ',
+    credit.append(translate('Параллельные места: '), link('OpenBible.info', 'https://www.openbible.info/labs/cross-references/'), ' · ',
       link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
-      ' · Выборка до 10 ссылок на стих с пересчётом нумерации по ',
+      translate(' · Выборка до 10 ссылок на стих с пересчётом нумерации по '),
       link('CrossWire JSword', 'https://github.com/crosswire/jsword/blob/master/src/main/resources/org/crosswire/jsword/versification/SynodalProt.properties'), '.');
     source.append(credit);
   }
@@ -592,7 +594,7 @@ function renderSource(place, rights) {
 }
 
 function showUnavailable(place, message, allowFile = false) {
-  passage.replaceChildren(displayText(message, 'reading-message'), link('Открыть официальный текст', sourceFor(place), 'button primary'));
+  passage.replaceChildren(displayText(message, 'reading-message'), link(translate('Открыть официальный текст'), sourceFor(place), 'button primary'));
   if (allowFile) {
     const actions = document.createElement('div');
     actions.className = 'card-actions';
@@ -622,8 +624,8 @@ async function render() {
   library.hidden = Boolean(place || contentsRoute || showSettings);
   settings.hidden = !showSettings;
   jumpForm.hidden = tocToggle.hidden = showSettings;
-  tocToggle.textContent = place ? titleFor(place) : 'Оглавление';
-  tocToggle.setAttribute('aria-label', place ? `Выбрать главу, ${titleFor(place)}` : 'Оглавление');
+  tocToggle.textContent = place ? titleFor(place) : translate('Оглавление');
+  tocToggle.setAttribute('aria-label', place ? `${translate('Выбрать главу')}, ${titleFor(place)}` : translate('Оглавление'));
   readingSettingsToggle.hidden = showSettings;
   const lastPlace = parseRoute(readPreference('last') ?? '');
   $('read-link').href = place ? hash : lastPlace ? route(lastPlace) : '#bible/GEN/1/1';
@@ -655,7 +657,7 @@ async function render() {
   }
 
   $('reader-title').textContent = titleFor(place);
-  const collection = place.edition === 'bible' ? 'Библия · Синодальный перевод' : editions[place.edition].name;
+  const collection = place.edition === 'bible' ? translate('Библия · Синодальный перевод') : translate(editions[place.edition].name);
   $('collection-label').replaceChildren(link(collection, `#contents/${place.edition}`));
   $('reader-title').focus({preventScroll: true});
   renderNavigation(place);
@@ -669,17 +671,17 @@ async function render() {
 
   const imported = localEditions.get(place.edition);
   if (!imported) {
-    showUnavailable(place, 'Эта книга ещё не добавлена на этом устройстве.', hosted);
+    showUnavailable(place, translate('Эта книга ещё не добавлена на этом устройстве.'), hosted);
     window.scrollTo(0, 0);
     return;
   }
-  passage.replaceChildren(displayText('Открываю главу…', 'reading-message'));
+  passage.replaceChildren(displayText(translate('Открываю главу…'), 'reading-message'));
   passage.setAttribute('aria-busy', 'true');
   try {
     const data = await readEpubChapter(imported.archive, place);
     if (version === rendering) showChapter(place, {...data, rights: imported.rights}, version);
   } catch {
-    if (version === rendering) showUnavailable(place, 'Не удалось открыть локальный текст этой главы.');
+    if (version === rendering) showUnavailable(place, translate('Не удалось открыть локальный текст этой главы.'));
   } finally {
     if (version === rendering) passage.setAttribute('aria-busy', 'false');
   }
@@ -723,7 +725,7 @@ function setupReadingSize() {
     root.style.setProperty('--text-size', size + 'px');
     for (const {range, exact, steps} of controls) {
       range.valueAsNumber = size;
-      range.setAttribute('aria-valuetext', size + ' пикс.');
+      range.setAttribute('aria-valuetext', size + translate(' пикс.'));
       if (exact !== editingField) exact.valueAsNumber = size;
       for (const button of steps) {
         const next = size + Number(button.dataset.sizeStep);
@@ -751,6 +753,7 @@ function setupReadingSize() {
     delete root.dataset.textSize;
   }
   applySize(initialSize);
+  addEventListener('reader-language-change', () => applySize(currentSize));
 
   for (const {range, exact, steps} of controls) {
     function commitExactSize() {
@@ -848,16 +851,16 @@ function reportBookFile(message, error = false) {
 
 async function loadBookFile(file) {
   bookFile.disabled = openBookFile.disabled = true;
-  reportBookFile('Открываю книгу…');
+  reportBookFile(translate('Открываю книгу…'));
   try {
     const edition = await inspectEpub(file);
     for (const key of edition.keys) localEditions.set(key, edition);
-    const names = edition.keys.map(key => editions[key].name).join(', ');
+    const names = edition.keys.map(key => translate(editions[key].name)).join(', ');
     try {
       await saveEpub(file, edition);
-      reportBookFile(`Добавлено: ${names}.`);
+      reportBookFile(`${translate('Добавлено')}: ${names}.`);
     } catch {
-      reportBookFile(`Открыто в этой вкладке: ${names}. Браузер не сохранил файл.`, true);
+      reportBookFile(translate('Открыто в этой вкладке: {books}. Браузер не сохранил файл.', {books: names}), true);
     }
     await render();
   } catch (error) {
@@ -871,6 +874,8 @@ async function loadBookFile(file) {
 async function start() {
   setupReadingSize();
   setupReadingFont();
+  setupLanguage();
+  setupOfflineReading();
   for (const {archive, keys, rights} of await openLocalEditions()) {
     for (const key of keys) localEditions.set(key, {archive, rights});
   }
@@ -881,8 +886,14 @@ function setupOfflineReading() {
   if (!hosted) return;
   $('offline-settings').hidden = false;
   const status = $('offline-status');
+  let message = 'Подготовка к работе офлайн…';
+  function showStatus(source) {
+    message = source;
+    status.textContent = translate(source);
+  }
+  addEventListener('reader-language-change', () => showStatus(message));
   if (!window.isSecureContext || !('serviceWorker' in navigator)) {
-    status.textContent = 'Недоступен в этом браузере.';
+    showStatus('Недоступен в этом браузере.');
     return;
   }
 
@@ -892,8 +903,8 @@ function setupOfflineReading() {
   let cancelCheck;
 
   function showUnavailable() {
-    if (registration.waiting) status.textContent = 'Обновление готово. Закройте все вкладки читалки и откройте её снова.';
-    else if (!registration.installing) status.textContent = failed;
+    if (registration.waiting) showStatus('Обновление готово. Закройте все вкладки читалки и откройте её снова.');
+    else if (!registration.installing) showStatus(failed);
   }
 
   function checkOfflineStatus() {
@@ -909,7 +920,7 @@ function setupOfflineReading() {
     };
     port1.onmessage = event => {
       cancelCheck();
-      if (event.data === true) status.textContent = 'Готово к работе офлайн.';
+      if (event.data === true) showStatus('Готово к работе офлайн.');
       else showUnavailable();
     };
     controller.postMessage('offline-status', [port2]);
@@ -919,7 +930,7 @@ function setupOfflineReading() {
     const installing = registration.installing;
     installing?.addEventListener('statechange', () => {
       if (installing.state === 'installed' || installing.state === 'redundant') checkOfflineStatus();
-      if (installing.state === 'redundant' && !workers.controller) status.textContent = failed;
+      if (installing.state === 'redundant' && !workers.controller) showStatus(failed);
     });
   }
 
@@ -934,14 +945,14 @@ function setupOfflineReading() {
       checkOfflineStatus();
     } catch {
       if (registration && workers.controller) checkOfflineStatus();
-      else status.textContent = failed;
+      else showStatus(failed);
     }
   }
 
   workers.addEventListener('controllerchange', checkOfflineStatus);
   addEventListener('online', () => {
     if (!registration?.active) {
-      status.textContent = 'Подготовка к работе офлайн…';
+      showStatus('Подготовка к работе офлайн…');
       void registerWorker();
       return;
     }
@@ -951,7 +962,12 @@ function setupOfflineReading() {
   void registerWorker();
 }
 
-const tocBooks = buildToc();
+let tocBooks = buildToc();
+addEventListener('reader-language-change', () => {
+  tocBooks = buildToc();
+  showTocBooks();
+  bookFileStatus.hidden = true;
+});
 tocContent.append(tocBooks);
 syncToc();
 tocToggle.addEventListener('click', () => {
@@ -1038,7 +1054,7 @@ jumpForm.addEventListener('submit', event => {
     open(destination);
   }
   else {
-    $('jump-error').textContent = 'Не удалось найти это место. Попробуй «Ин. 3:16» или «2 Нефий 31:5».';
+    $('jump-error').textContent = translate('Не удалось найти это место. Попробуй «Ин. 3:16» или «2 Нефий 31:5».');
     $('jump-error').hidden = false;
     $('jump-input').focus();
   }
@@ -1055,5 +1071,4 @@ addEventListener('scroll', () => {
     if (first) savePreference('last', route({...currentPlace, verse: +first.dataset.verse, end: undefined}));
   }, 120);
 }, {passive: true});
-setupOfflineReading();
 void start();

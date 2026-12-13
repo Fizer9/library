@@ -147,6 +147,9 @@ body:has(#toc-dialog[open], #study-dialog[open], #reading-settings-dialog[open])
 .settings-panel { max-width: 38rem; margin-top: 16px; padding-inline: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 3.375rem; padding-block: .5rem; }
 .settings-row + .settings-row { border-top: 1px solid var(--line); }
+.language-setting, .language-setting [role=group] { flex-wrap: wrap; }
+.language-setting [role=group] { display: flex; gap: .375rem; }
+.language-setting [aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: currentColor; font-weight: 700; }
 label.settings-row { cursor: pointer; }
 .settings-row input[type=checkbox] { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .settings-row:has(select) { flex-wrap: wrap; }

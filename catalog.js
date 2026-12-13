@@ -48,8 +48,104 @@ for (const edition of Object.values(editions)) {
   }
 }
 
+const englishBookNames = {
+  'GEN': ['Genesis', 'Gen'],
+  'EXO': ['Exodus', 'Ex'],
+  'LEV': ['Leviticus', 'Lev'],
+  'NUM': ['Numbers', 'Num'],
+  'DEU': ['Deuteronomy', 'Deut'],
+  'JOS': ['Joshua', 'Josh'],
+  'JDG': ['Judges', 'Judg'],
+  'RUT': ['Ruth', 'Ru'],
+  '1SA': ['1 Samuel', '1Sam'],
+  '2SA': ['2 Samuel', '2Sam'],
+  '1KI': ['1 Kings', '1Kgs'],
+  '2KI': ['2 Kings', '2Kgs'],
+  '1CH': ['1 Chronicles', '1Chr'],
+  '2CH': ['2 Chronicles', '2Chr'],
+  'EZR': ['Ezra', 'Ezr'],
+  'NEH': ['Nehemiah', 'Neh'],
+  'EST': ['Esther', 'Esth'],
+  'JOB': ['Job'],
+  'PSA': ['Psalms', 'Ps', 'Psalm'],
+  'PRO': ['Proverbs', 'Prov'],
+  'ECC': ['Ecclesiastes', 'Eccl'],
+  'SNG': ['Song of Solomon', 'Song'],
+  'ISA': ['Isaiah', 'Isa'],
+  'JER': ['Jeremiah', 'Jer'],
+  'LAM': ['Lamentations', 'Lam'],
+  'EZK': ['Ezekiel', 'Ezek'],
+  'DAN': ['Daniel', 'Dan'],
+  'HOS': ['Hosea', 'Hos'],
+  'JOL': ['Joel'],
+  'AMO': ['Amos'],
+  'OBA': ['Obadiah', 'Obad'],
+  'JON': ['Jonah', 'Jon'],
+  'MIC': ['Micah', 'Mic'],
+  'NAM': ['Nahum', 'Nah'],
+  'HAB': ['Habakkuk', 'Hab'],
+  'ZEP': ['Zephaniah', 'Zeph'],
+  'HAG': ['Haggai', 'Hag'],
+  'ZEC': ['Zechariah', 'Zech'],
+  'MAL': ['Malachi', 'Mal'],
+  'MAT': ['Matthew', 'Matt', 'Mt'],
+  'MRK': ['Mark', 'Mk'],
+  'LUK': ['Luke', 'Lk'],
+  'JHN': ['John', 'Jn'],
+  'ACT': ['Acts'],
+  'JAS': ['James', 'Jas'],
+  '1PE': ['1 Peter', '1Pet'],
+  '2PE': ['2 Peter', '2Pet'],
+  '1JN': ['1 John', '1Jn'],
+  '2JN': ['2 John', '2Jn'],
+  '3JN': ['3 John', '3Jn'],
+  'JUD': ['Jude'],
+  'ROM': ['Romans', 'Rom'],
+  '1CO': ['1 Corinthians', '1Cor'],
+  '2CO': ['2 Corinthians', '2Cor'],
+  'GAL': ['Galatians', 'Gal'],
+  'EPH': ['Ephesians', 'Eph'],
+  'PHP': ['Philippians', 'Phil'],
+  'COL': ['Colossians', 'Col'],
+  '1TH': ['1 Thessalonians', '1Thess'],
+  '2TH': ['2 Thessalonians', '2Thess'],
+  '1TI': ['1 Timothy', '1Tim'],
+  '2TI': ['2 Timothy', '2Tim'],
+  'TIT': ['Titus', 'Tit'],
+  'PHM': ['Philemon', 'Phlm'],
+  'HEB': ['Hebrews', 'Heb'],
+  'REV': ['Revelation', 'Rev'],
+  '1-ne': ['1 Nephi', '1Ne'],
+  '2-ne': ['2 Nephi', '2Ne'],
+  'jacob': ['Jacob'],
+  'enos': ['Enos'],
+  'jarom': ['Jarom'],
+  'omni': ['Omni'],
+  'w-of-m': ['Words of Mormon', 'WoM'],
+  'mosiah': ['Mosiah', 'Mos'],
+  'alma': ['Alma'],
+  'hel': ['Helaman', 'Hel'],
+  '3-ne': ['3 Nephi', '3Ne'],
+  '4-ne': ['4 Nephi', '4Ne'],
+  'morm': ['Mormon', 'Morm'],
+  'ether': ['Ether'],
+  'moro': ['Moroni', 'Moro'],
+  'dc': ['Doctrine and Covenants', 'D&C', 'DC'],
+  'od': ['Official Declaration', 'OD'],
+  'moses': ['Moses'],
+  'abr': ['Abraham', 'Abr'],
+  'js-m': ['Joseph Smith—Matthew', 'JS-M'],
+  'js-h': ['Joseph Smith—History', 'JS-H'],
+  'a-of-f': ['Articles of Faith', 'AoF'],
+  'fac': ['Facsimile', 'Fac'],
+};
+
+function bookLabel(book) {
+  return interfaceLanguage === 'en' ? englishBookNames[book.id][0] : book.name;
+}
+
 function normalizeName(name) {
-  return name.toLowerCase().replaceAll('ё', 'е').replace(/[\u0300-\u036f]/g, '').replace(/[^а-я0-9]/g, '');
+  return name.toLowerCase().replaceAll('ё', 'е').replace(/[\u0300-\u036f]/g, '').replace(/[^а-яa-z0-9]/g, '');
 }
 
 function parseReference(input, preferredEdition) {
@@ -59,7 +155,7 @@ function parseReference(input, preferredEdition) {
   const name = normalizeName(rawName);
   const order = [preferredEdition, ...Object.keys(editions).filter(id => id !== preferredEdition)];
   for (const edition of order) {
-    const book = editions[edition]?.books.find(item => [item.name, ...item.aliases].some(alias => normalizeName(alias) === name));
+    const book = editions[edition]?.books.find(item => [item.name, ...item.aliases, ...englishBookNames[item.id]].some(alias => normalizeName(alias) === name));
     if (book) return {edition, book: book.id, chapter: Number(chapter), verse: Number(verse ?? 1), ...(end && {end: Number(end)})};
   }
   return null;

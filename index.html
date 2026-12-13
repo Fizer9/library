@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="flow.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png?v=liahona" type="image/png" sizes="192x192">
+  <script src="language.js" defer></script>
   <script src="catalog.js" defer></script>
   <script src="bible-data.js" defer></script>
   <script src="bible-references.js" defer></script>
@@ -101,6 +102,13 @@
             <h1 id="settings-title" tabindex="-1">Настройки</h1>
           </header>
           <div class="settings-panel">
+            <div class="settings-row language-setting">
+              <span id="language-label">Язык интерфейса</span>
+              <div role="group" aria-labelledby="language-label">
+                <button class="button" type="button" data-language="ru" lang="ru">Русский</button>
+                <button class="button" type="button" data-language="en" lang="en">English</button>
+              </div>
+            </div>
             <label class="settings-row">
               Тёмная тема
               <input id="theme-toggle" type="checkbox" data-theme-toggle>

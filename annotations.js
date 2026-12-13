@@ -114,7 +114,7 @@
   function repaint() {
     let annotations;
     try { annotations = entriesByDate(currentAnnotations()); } catch {
-      if (notes.open) showNotesMessage('Не удалось прочитать записи в этом браузере.');
+      if (notes.open) showNotesMessage(translate('Не удалось прочитать записи в этом браузере.'));
       return;
     }
     if (notes.open) renderNotes(annotations);
@@ -163,7 +163,7 @@
       for (const value of values) {
         const item = document.createElement('li');
         const label = field === 'style' ? [...inputs.style.options].find(option => option.value === value).text : value;
-        item.textContent = `${fieldNames[field]} · ${label || 'Удалено'}`;
+        item.textContent = `${translate(fieldNames[field])} · ${label || translate('Удалено')}`;
         versions.append(item);
       }
     }
@@ -229,7 +229,7 @@
       scheduleSync();
     }
     if (changed || failed) {
-      editorStatus.textContent = failed ? 'Не удалось сохранить все изменения в этом браузере.' : 'Сохранено на устройстве';
+      editorStatus.textContent = failed ? translate('Не удалось сохранить все изменения в этом браузере.') : translate('Сохранено на устройстве');
       editorStatus.classList.toggle('error', failed);
       editorStatus.hidden = false;
     }
@@ -265,18 +265,18 @@
   }
 
   function renderNotes(entries) {
-    const query = $('notes-search').value.trim().toLocaleLowerCase('ru');
+    const query = $('notes-search').value.trim().toLocaleLowerCase(interfaceLanguage);
     const tag = $('notes-tag');
     const notebook = $('notes-notebook');
-    const names = field => [...new Set(entries.flatMap(entry => groupNames(entry.values[field])))].sort((a, b) => a.localeCompare(b, 'ru'));
-    updateFilter(tag, names('tags'), 'Все теги');
-    updateFilter(notebook, names('notebooks'), 'Все блокноты');
+    const names = field => [...new Set(entries.flatMap(entry => groupNames(entry.values[field])))].sort((a, b) => a.localeCompare(b, interfaceLanguage));
+    updateFilter(tag, names('tags'), translate('Все теги'));
+    updateFilter(notebook, names('notebooks'), translate('Все блокноты'));
     const items = [];
     for (const entry of entries) {
       if (tag.value && !groupNames(entry.values.tags).includes(tag.value) ||
           notebook.value && !groupNames(entry.values.notebooks).includes(notebook.value)) continue;
       const searchable = [referenceLabel(entry), quoteFor(entry), ...Object.values(entry.values)];
-      if (!searchable.some(text => text.toLocaleLowerCase('ru').includes(query))) continue;
+      if (!searchable.some(text => text.toLocaleLowerCase(interfaceLanguage).includes(query))) continue;
       const item = document.createElement('li');
       const jump = link(referenceLabel(entry), entry.place, 'annotation-jump');
       jump.addEventListener('click', event => {
@@ -290,7 +290,7 @@
       items.push(item);
     }
     $('notes-list').replaceChildren(...items);
-    showNotesMessage(items.length ? '' : entries.length ? 'Ничего не найдено.' : 'Заметок и выделений пока нет.');
+    showNotesMessage(items.length ? '' : entries.length ? translate('Ничего не найдено.') : translate('Заметок и выделений пока нет.'));
   }
 
   function showPicker(entries) {
@@ -350,7 +350,7 @@
       entry = entryForSelection(selectedFragments);
       if (color && entry.values.style !== color) storeField(entry, 'style', color);
     } catch {
-      selectionError.textContent = color ? 'Не удалось сохранить выделение на устройстве.' : 'Не удалось открыть редактор заметок.';
+      selectionError.textContent = color ? translate('Не удалось сохранить выделение на устройстве.') : translate('Не удалось открыть редактор заметок.');
       selectionError.hidden = false;
       positionSelectionMenu();
       return;
@@ -372,7 +372,7 @@
     const choosingRepository = repositories.length > 0;
     $('sync-repo-picker').hidden = !choosingRepository;
     repositorySelect.disabled = !choosingRepository || Boolean(setupRequest);
-    syncConnect.textContent = choosingRepository ? 'Подключить' : 'Найти репозитории';
+    syncConnect.textContent = choosingRepository ? translate('Подключить') : translate('Найти репозитории');
     syncConnect.disabled = Boolean(setupRequest) || (choosingRepository && !repositorySelect.value);
   }
 
@@ -391,12 +391,12 @@
 
   function requireSuccess(response) {
     if (response.ok) return;
-    if (response.status === 401) throw new Error('Токен GitHub недействителен или истёк. Подключи репозиторий заново.');
+    if (response.status === 401) throw new Error(translate('Токен GitHub недействителен или истёк. Подключи репозиторий заново.'));
     if (response.status === 403 || response.status === 404) {
-      throw new Error('GitHub ограничил доступ. Проверь репозиторий, токен и права Contents.');
+      throw new Error(translate('GitHub ограничил доступ. Проверь репозиторий, токен и права Contents.'));
     }
-    if (response.status === 429) throw new Error('GitHub временно ограничил число запросов.');
-    throw new Error(`Запрос к GitHub завершился с ошибкой (${response.status}).`);
+    if (response.status === 429) throw new Error(translate('GitHub временно ограничил число запросов.'));
+    throw new Error(translate('Запрос к GitHub завершился с ошибкой ({code}).', {code: response.status}));
   }
 
   async function verifyPrivateRepository(config, signal) {
@@ -404,7 +404,7 @@
     requireSuccess(response);
     const repository = await response.json();
     if (repository.private !== true || repository.visibility !== 'private') {
-      throw new Error('Для синхронизации выбери приватный репозиторий.');
+      throw new Error(translate('Для синхронизации выбери приватный репозиторий.'));
     }
     return repository;
   }
@@ -415,8 +415,8 @@
     let more;
     do {
       const response = await githubRequest(token, `/user/repos?visibility=private&per_page=100&page=${page}`, {signal});
-      if (response.status === 401) throw new Error('Токен GitHub недействителен или истёк. Вставь действующий токен.');
-      if (response.status === 403) throw new Error('GitHub не разрешил получить список. Проверь доступ токена к приватному репозиторию.');
+      if (response.status === 401) throw new Error(translate('Токен GitHub недействителен или истёк. Вставь действующий токен.'));
+      if (response.status === 403) throw new Error(translate('GitHub не разрешил получить список. Проверь доступ токена к приватному репозиторию.'));
       requireSuccess(response);
       for (const repository of await response.json()) {
         const name = repository.full_name;
@@ -438,7 +438,7 @@
       if (version !== 1 || !['light', 'dark'].includes(theme)) throw new Error();
       return theme;
     } catch {
-      throw new Error('Не удалось прочитать настройку темы в GitHub.');
+      throw new Error(translate('Не удалось прочитать настройку темы в GitHub.'));
     }
   }
 
@@ -478,7 +478,7 @@
       requireSuccess(result);
       return;
     }
-    throw new Error('Тема обновляется в GitHub. Читалка попробует синхронизировать её снова.');
+    throw new Error(translate('Тема обновляется в GitHub. Читалка попробует синхронизировать её снова.'));
   }
 
   async function reconcile(config, signal) {
@@ -493,7 +493,7 @@
   async function synchronize() {
     if (!connection) return;
     if (!navigator.onLine) {
-      status.textContent = 'Нет интернета. Записи хранятся в этом браузере.';
+      status.textContent = translate('Нет интернета. Записи хранятся в этом браузере.');
       return;
     }
     if (activeSync) {
@@ -502,15 +502,18 @@
     }
     const running = new AbortController();
     activeSync = running;
-    status.textContent = 'Синхронизация…';
+    status.textContent = translate('Синхронизация…');
     renderSettings();
     try {
       await reconcile(connection, AbortSignal.any([running.signal, AbortSignal.timeout(30000)]));
-      if (activeSync === running) status.textContent = `Синхронизировано в ${new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}.`;
+      if (activeSync === running) {
+        const time = new Date().toLocaleTimeString(interfaceLanguage, {hour: '2-digit', minute: '2-digit'});
+        status.textContent = translate('Синхронизировано в {time}.', {time});
+      }
     } catch (error) {
       if (activeSync === running) {
         status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
-          ? 'Не удалось связаться с GitHub. Читалка попробует снова.'
+          ? translate('Не удалось связаться с GitHub. Читалка попробует снова.')
           : error.message;
       }
     } finally {
@@ -548,19 +551,19 @@
     const running = new AbortController();
     setupRequest = running;
     const signal = AbortSignal.any([running.signal, AbortSignal.timeout(15000)]);
-    status.textContent = choosingRepository ? 'Проверка репозитория…' : 'Поиск приватных репозиториев…';
+    status.textContent = choosingRepository ? translate('Проверка репозитория…') : translate('Поиск приватных репозиториев…');
     renderSettings();
     try {
       if (!choosingRepository) {
         const available = await findPrivateRepositories(token, signal);
         signal.throwIfAborted();
         if (!available.length) {
-          status.textContent = 'Приватные репозитории не найдены. Проверь, что при создании токена ты отметил приватный репозиторий заметок.';
+          status.textContent = translate('Приватные репозитории не найдены. Проверь, что при создании токена ты отметил приватный репозиторий заметок.');
           return;
         }
         repositories = available;
         repositorySelect.replaceChildren(...available.map(name => new Option(name, name)));
-        if (available.length > 1) repositorySelect.add(new Option('Выбери репозиторий', '', true, true), 0);
+        if (available.length > 1) repositorySelect.add(new Option(translate('Выбери репозиторий'), '', true, true), 0);
         status.textContent = '';
         return;
       }
@@ -575,7 +578,7 @@
     } catch (error) {
       if (setupRequest !== running) return;
       status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
-        ? 'Не удалось связаться с GitHub. Проверь подключение к интернету.'
+        ? translate('Не удалось связаться с GitHub. Проверь подключение к интернету.')
         : error.message;
     } finally {
       if (setupRequest === running) {
@@ -607,7 +610,7 @@
     connection = config;
     syncToken.value = '';
     resetSetup();
-    status.textContent = connection ? '' : 'GitHub отключён. Записи сохранены в этом браузере.';
+    status.textContent = connection ? '' : translate('GitHub отключён. Записи сохранены в этом браузере.');
     scheduleSync();
   }
 
@@ -638,7 +641,7 @@
   $('annotation-style').addEventListener('change', () => saveAnnotation());
   $('annotation-resolve').addEventListener('click', () => saveAnnotation([...editing.alternatives.keys()]));
   $('annotation-delete-note').addEventListener('click', () => {
-    if (!confirm('Удалить заголовок и текст этой заметки?')) return;
+    if (!confirm(translate('Удалить заголовок и текст этой заметки?'))) return;
     inputs.title.value = inputs.note.value = '';
     if (saveAnnotation(['title', 'note'])) editor.close();
   });
@@ -686,9 +689,13 @@
   });
   $('sync-now').addEventListener('click', () => void synchronize());
   addEventListener('reader-theme-change', scheduleSync);
+  addEventListener('reader-language-change', () => {
+    status.textContent = activeSync ? translate('Синхронизация…') : '';
+    if (connection && !navigator.onLine) status.textContent = translate('Нет интернета. Записи хранятся в этом браузере.');
+  });
   addEventListener('online', scheduleSync);
   addEventListener('offline', () => {
-    if (connection) status.textContent = 'Нет интернета. Записи хранятся в этом браузере.';
+    if (connection) status.textContent = translate('Нет интернета. Записи хранятся в этом браузере.');
   });
   addEventListener('storage', event => {
     if (event.key === connectionKey || event.key === null) updateConnection(loadConnection());

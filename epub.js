@@ -3,28 +3,28 @@ const MAX_TEXT_BYTES = 4 * 1024 * 1024;
 const utf8 = new TextDecoder();
 
 async function readZip(file) {
-  if (file.size > MAX_EPUB_BYTES) throw new Error('Размер EPUB превышает 150 МБ.');
+  if (file.size > MAX_EPUB_BYTES) throw new Error(translate('Размер EPUB превышает 150 МБ.'));
   const tailStart = Math.max(0, file.size - 65557);
   const tail = new DataView(await file.slice(tailStart).arrayBuffer());
   let end = tail.byteLength - 22;
   while (end >= 0 && (tail.getUint32(end, true) !== 0x06054b50 || end + 22 + tail.getUint16(end + 20, true) !== tail.byteLength)) end--;
-  if (end < 0 || tail.getUint16(end + 4, true) || tail.getUint16(end + 6, true)) throw new Error('Не удалось открыть EPUB как ZIP-архив.');
+  if (end < 0 || tail.getUint16(end + 4, true) || tail.getUint16(end + 6, true)) throw new Error(translate('Не удалось открыть EPUB как ZIP-архив.'));
 
   const count = tail.getUint16(end + 10, true);
   const directorySize = tail.getUint32(end + 12, true);
   const directoryOffset = tail.getUint32(end + 16, true);
   const directoryEnd = directoryOffset + directorySize;
-  if (directorySize > MAX_TEXT_BYTES || directoryEnd > tailStart + end) throw new Error('Оглавление EPUB повреждено.');
+  if (directorySize > MAX_TEXT_BYTES || directoryEnd > tailStart + end) throw new Error(translate('Оглавление EPUB повреждено.'));
   const directory = new DataView(await file.slice(directoryOffset, directoryEnd).arrayBuffer());
   const entries = new Map();
 
   let cursor = 0;
   for (let i = 0; i < count; i++) {
-    if (cursor + 46 > directory.byteLength || directory.getUint32(cursor, true) !== 0x02014b50) throw new Error('Оглавление EPUB повреждено.');
+    if (cursor + 46 > directory.byteLength || directory.getUint32(cursor, true) !== 0x02014b50) throw new Error(translate('Оглавление EPUB повреждено.'));
     const nameLength = directory.getUint16(cursor + 28, true);
     const nameStart = cursor + 46;
     const next = nameStart + nameLength + directory.getUint16(cursor + 30, true) + directory.getUint16(cursor + 32, true);
-    if (next > directory.byteLength) throw new Error('Оглавление EPUB повреждено.');
+    if (next > directory.byteLength) throw new Error(translate('Оглавление EPUB повреждено.'));
     const name = utf8.decode(new Uint8Array(directory.buffer, nameStart, nameLength));
     entries.set(name, {
       flags: directory.getUint16(cursor + 8, true), method: directory.getUint16(cursor + 10, true),
@@ -36,15 +36,15 @@ async function readZip(file) {
 
   async function text(name) {
     const entry = entries.get(name);
-    if (!entry || entry.size > MAX_TEXT_BYTES || entry.packed > MAX_TEXT_BYTES || (entry.flags & 1)) throw new Error('Файл главы в EPUB недоступен.');
+    if (!entry || entry.size > MAX_TEXT_BYTES || entry.packed > MAX_TEXT_BYTES || (entry.flags & 1)) throw new Error(translate('Файл главы в EPUB недоступен.'));
     const header = new DataView(await file.slice(entry.offset, entry.offset + 30).arrayBuffer());
-    if (header.byteLength !== 30 || header.getUint32(0, true) !== 0x04034b50) throw new Error('Файл главы в EPUB повреждён.');
+    if (header.byteLength !== 30 || header.getUint32(0, true) !== 0x04034b50) throw new Error(translate('Файл главы в EPUB повреждён.'));
     const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
     const end = start + entry.packed;
-    if (end > directoryOffset) throw new Error('Файл главы в EPUB повреждён.');
+    if (end > directoryOffset) throw new Error(translate('Файл главы в EPUB повреждён.'));
     const compressed = file.slice(start, end);
     if (entry.method === 0 && entry.packed === entry.size) return utf8.decode(await compressed.arrayBuffer());
-    if (entry.method !== 8) throw new Error('Способ сжатия EPUB не поддерживается.');
+    if (entry.method !== 8) throw new Error(translate('Способ сжатия EPUB не поддерживается.'));
     const reader = compressed.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
     const output = new Uint8Array(entry.size);
     let written = 0;
@@ -54,7 +54,7 @@ async function readZip(file) {
         if (done) break;
         if (written + value.length > output.length) {
           await reader.cancel();
-          throw new Error('Размер главы в EPUB не совпадает с оглавлением.');
+          throw new Error(translate('Размер главы в EPUB не совпадает с оглавлением.'));
         }
         output.set(value, written);
         written += value.length;
@@ -62,7 +62,7 @@ async function readZip(file) {
     } finally {
       reader.releaseLock();
     }
-    if (written !== output.length) throw new Error('Размер главы в EPUB не совпадает с оглавлением.');
+    if (written !== output.length) throw new Error(translate('Размер главы в EPUB не совпадает с оглавлением.'));
     return utf8.decode(output);
   }
 
@@ -71,7 +71,7 @@ async function readZip(file) {
 
 function epubDocument(text) {
   const doc = new DOMParser().parseFromString(text, 'application/xhtml+xml');
-  if (doc.querySelector('parsererror')) throw new Error('Не удалось прочитать разметку главы EPUB.');
+  if (doc.querySelector('parsererror')) throw new Error(translate('Не удалось прочитать разметку главы EPUB.'));
   return doc;
 }
 
@@ -174,15 +174,15 @@ async function readEpubChapter(archive, place) {
     const paragraphs = [...doc.querySelectorAll('.body-block p')].map(epubText).filter(Boolean);
     if (paragraphs.length || intro.length) return {intro, paragraphs, verses: []};
   }
-  throw new Error('Не удалось найти стихи в этой главе EPUB.');
+  throw new Error(translate('Не удалось найти стихи в этой главе EPUB.'));
 }
 
 async function inspectEpub(file) {
   const archive = await readZip(file);
-  if (!archive.has('META-INF/container.xml') || !archive.has('OEBPS/content.opf')) throw new Error('Выбери официальное русское издание в формате EPUB.');
+  if (!archive.has('META-INF/container.xml') || !archive.has('OEBPS/content.opf')) throw new Error(translate('Выбери официальное русское издание в формате EPUB.'));
   const packageDoc = epubDocument(await archive.text('OEBPS/content.opf'));
   const languages = [...packageDoc.getElementsByTagNameNS('*', 'language')].map(node => node.textContent.trim().toLowerCase());
-  if (!languages.some(language => ['ru','rus','ru-ru'].includes(language))) throw new Error('Для этой читалки нужен EPUB на русском языке.');
+  if (!languages.some(language => ['ru','rus','ru-ru'].includes(language))) throw new Error(translate('Для этой читалки нужен EPUB на русском языке.'));
   const rights = [...packageDoc.getElementsByTagNameNS('*', 'rights')].map(node => node.textContent.trim()).filter(Boolean).join(' ');
   const keys = [];
   for (const id of ['bofm','dc','pgp']) {
@@ -192,7 +192,7 @@ async function inspectEpub(file) {
     await readEpubChapter(archive, chapters[0]);
     keys.push(id);
   }
-  if (!keys.length) throw new Error('В EPUB не найдены полные главы поддерживаемых русских изданий.');
+  if (!keys.length) throw new Error(translate('В EPUB не найдены полные главы поддерживаемых русских изданий.'));
   return {archive, keys, rights};
 }
 
